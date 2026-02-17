@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOCUS LAB</title>
+
+<style>
+:root{
+--gold:#d4a937;
+--bg:#0f0f0f;
+--glass:rgba(255,255,255,0.06);
+--blur:blur(20px);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif;}
+body{background:var(--bg);color:white;overflow-x:hidden}
+
+/* INTRO */
+#intro{
+position:fixed;inset:0;
+display:flex;flex-direction:column;
+align-items:center;justify-content:center;
+background:#000;z-index:5000;
+animation:fadeOut 1.5s ease forwards;
+animation-delay:2.5s;
+}
+
+#intro h1{
+font-size:72px;
+letter-spacing:10px;
+color:var(--gold);
+animation:zoom 1.5s ease;
+}
+
+#intro p{opacity:.8;margin-top:10px}
+
+@keyframes zoom{
+0%{transform:scale(.7);opacity:0}
+100%{transform:scale(1);opacity:1}
+}
+
+@keyframes fadeOut{
+to{opacity:0;visibility:hidden}
+}
+
+/* NAV */
+nav{
+display:flex;
+justify-content:center;
+gap:30px;
+padding:18px;
+background:#111;
+position:sticky;
+top:0;
+z-index:1000;
+}
+
+nav button{
+background:none;
+border:none;
+color:white;
+font-size:15px;
+cursor:pointer;
+transition:.3s;
+}
+
+nav button:hover{color:var(--gold)}
+
+/* SECTIONS */
+.section{display:none;padding:30px;min-height:90vh}
+.active{display:block}
+
+/* GLASS */
+.glass{
+background:var(--glass);
+backdrop-filter:var(--blur);
+border-radius:20px;
+padding:25px;
+margin-bottom:20px;
+box-shadow:0 8px 30px rgba(0,0,0,.5);
+}
+
+/* DASHBOARD GRID */
+.dashboard-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:25px;
+}
+
+@media(max-width:768px){
+.dashboard-grid{grid-template-columns:1fr;}
+}
+
+/* CALENDAR */
+.calendar{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+gap:6px;
+text-align:center;
+font-size:13px;
+}
+
+.day{
+padding:8px;
+border-radius:8px;
+}
+
+.activeDay{
+background:var(--gold);
+color:black;
+}
+
+/* TIMER */
+.timer{
+font-size:50px;
+margin:20px 0;
+}
+
+.controls button{
+margin:5px;
+padding:10px 16px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+background:var(--gold);
+color:black;
+}
+
+/* TODO */
+.todo input{
+padding:10px;
+width:65%;
+border-radius:8px;
+border:none;
+margin-right:6px;
+}
+
+.todo button{
+padding:10px 14px;
+border:none;
+border-radius:8px;
+background:var(--gold);
+}
+
+.todo-item{
+margin-top:10px;
+display:flex;
+justify-content:space-between;
+background:#1a1a1a;
+padding:8px 12px;
+border-radius:8px;
+}
+
+/* FLOAT BUTTONS */
+.fab{
+position:fixed;
+right:20px;
+width:58px;
+height:58px;
+border-radius:50%;
+background:linear-gradient(135deg,var(--gold),#b88a2e);
+display:flex;
+align-items:center;
+justify-content:center;
+color:#000;
+font-weight:700;
+cursor:pointer;
+box-shadow:0 8px 20px rgba(0,0,0,.4);
+z-index:2000;
+transition:.3s;
+}
+
+#notesFab{bottom:120px;}
+#erenBtn{bottom:40px;}
+
+.fab:hover{transform:scale(1.08);}
+
+@media(max-width:768px){
+#notesFab{bottom:140px;right:15px;}
+#erenBtn{bottom:60px;right:15px;}
+}
+</style>
+</head>
+<body>
+
+<div id="intro">
+<h1>FOCUS</h1>
+<p>Discipline builds destiny.</p>
+</div>
+
+<nav>
+<button onclick="showSection('dashboard')">Dashboard</button>
+<button onclick="showSection('focus')">Focus Lab</button>
+<button onclick="showSection('todo')">To-Do</button>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section active">
+<div class="dashboard-grid">
+
+<div class="glass">
+<h3>Calendar</h3>
+<div id="calendar" class="calendar"></div>
+</div>
+
+<div class="glass">
+<h3>Analytics</h3>
+<p id="todayStat">Today: 0 min</p>
+<p id="totalStat">Total: 0 min</p>
+</div>
+
+</div>
+</div>
+
+<!-- FOCUS -->
+<div id="focus" class="section">
+<div class="glass">
+<h3>Study Timer</h3>
+<div id="timer" class="timer">00:00:00</div>
+<div class="controls">
+<button onclick="startTimer()">Start</button>
+<button onclick="pauseTimer()">Pause</button>
+<button onclick="resetAll()">Reset All</button>
+</div>
+</div>
+
+<div class="glass">
+<h3>Pomodoro</h3>
+<div id="pomodoro" class="timer">25:00</div>
+<button onclick="startPomodoro()">Start</button>
+</div>
+</div>
+
+<!-- TODO -->
+<div id="todo" class="section">
+<div class="glass todo">
+<h3>Tasks</h3>
+<input id="taskInput" placeholder="Add task">
+<button onclick="addTask()">Add</button>
+<div id="taskList"></div>
+</div>
+</div>
+
+<div id="notesFab" class="fab" onclick="openNotes()">N</div>
+<div id="erenBtn" class="fab" onclick="window.open('https://erenyeager-11.github.io/ABOUT-EREN/','_blank')">E</div>
+
+<script>
+
+/* NAV */
+function showSection(id){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+/* STORAGE */
+let sessions = JSON.parse(localStorage.getItem("sessions")) || [];
+let running = localStorage.getItem("running") === "true";
+let startTime = parseInt(localStorage.getItem("startTime")) || 0;
+let totalStored = parseInt(localStorage.getItem("totalSeconds")) || 0;
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let notes = JSON.parse(localStorage.getItem("notes")) || [];
+let interval;
+
+/* TIMER */
+function getTotalSeconds(){
+if(running){
+return totalStored + Math.floor((Date.now()-startTime)/1000);
+}
+return totalStored;
+}
+
+function updateDisplay(){
+let sec=getTotalSeconds();
+let h=Math.floor(sec/3600).toString().padStart(2,"0");
+let m=Math.floor((sec%3600)/60).toString().padStart(2,"0");
+let s=(sec%60).toString().padStart(2,"0");
+document.getElementById("timer").innerText=`${h}:${m}:${s}`;
+updateStats();
+}
+
+function startTimer(){
+if(!running){
+startTime=Date.now();
+running=true;
+localStorage.setItem("startTime",startTime);
+localStorage.setItem("running","true");
+interval=setInterval(updateDisplay,1000);
+}
+}
+
+function pauseTimer(){
+if(running){
+let session=Math.floor((Date.now()-startTime)/1000);
+totalStored+=session;
+sessions.push({date:new Date().toISOString().slice(0,10),duration:session});
+localStorage.setItem("sessions",JSON.stringify(sessions));
+localStorage.setItem("totalSeconds",totalStored);
+localStorage.setItem("running","false");
+running=false;
+buildCalendar();
+}
+}
+
+function resetAll(){
+if(confirm("Reset all data?")){
+localStorage.clear();
+location.reload();
+}
+}
+
+if(running){interval=setInterval(updateDisplay,1000);}
+updateDisplay();
+
+/* ANALYTICS */
+function updateStats(){
+let today=new Date().toISOString().slice(0,10);
+let todayTotal=sessions.filter(s=>s.date===today)
+.reduce((a,b)=>a+b.duration,0);
+
+if(running){
+todayTotal+=Math.floor((Date.now()-startTime)/1000);
+}
+
+document.getElementById("todayStat").innerText=
+"Today: "+Math.floor(todayTotal/60)+" min";
+
+document.getElementById("totalStat").innerText=
+"Total: "+Math.floor(getTotalSeconds()/60)+" min";
+}
+
+/* CALENDAR */
+function buildCalendar(){
+let cal=document.getElementById("calendar");
+cal.innerHTML="";
+const now=new Date();
+const year=now.getFullYear();
+const month=now.getMonth();
+const firstDay=new Date(year,month,1).getDay();
+const daysInMonth=new Date(year,month+1,0).getDate();
+
+const weekdays=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+weekdays.forEach(d=>{
+let head=document.createElement("div");
+head.className="day";
+head.style.fontWeight="600";
+head.innerText=d;
+cal.appendChild(head);
+});
+
+for(let i=0;i<firstDay;i++){
+let empty=document.createElement("div");
+empty.className="day";
+empty.style.opacity="0";
+cal.appendChild(empty);
+}
+
+for(let d=1;d<=daysInMonth;d++){
+let cell=document.createElement("div");
+cell.className="day";
+cell.innerText=d;
+
+let dateStr=new Date(year,month,d).toISOString().slice(0,10);
+if(sessions.some(s=>s.date===dateStr)){
+cell.classList.add("activeDay");
+}
+cal.appendChild(cell);
+}
+}
+buildCalendar();
+
+/* TODO */
+function renderTasks(){
+let list=document.getElementById("taskList");
+list.innerHTML="";
+tasks.forEach((t,i)=>{
+let div=document.createElement("div");
+div.className="todo-item";
+div.innerHTML=`${t}
+<button onclick="deleteTask(${i})">Done</button>`;
+list.appendChild(div);
+});
+}
+
+function addTask(){
+let input=document.getElementById("taskInput");
+if(!input.value)return;
+tasks.push(input.value);
+localStorage.setItem("tasks",JSON.stringify(tasks));
+input.value="";
+renderTasks();
+}
+
+function deleteTask(i){
+tasks.splice(i,1);
+localStorage.setItem("tasks",JSON.stringify(tasks));
+renderTasks();
+}
+renderTasks();
+
+/* NOTES */
+function openNotes(){
+let text=prompt("Write note:");
+if(text){
+notes.push(text);
+localStorage.setItem("notes",JSON.stringify(notes));
+}
+}
+
+/* POMODORO */
+function startPomodoro(){
+let duration=1500;
+let p=setInterval(()=>{
+let m=Math.floor(duration/60);
+let s=duration%60;
+document.getElementById("pomodoro").innerText=
+m.toString().padStart(2,"0")+":"+s.toString().padStart(2,"0");
+duration--;
+if(duration<0)clearInterval(p);
+},1000);
+}
+
+</script>
+</body>
+</html>
